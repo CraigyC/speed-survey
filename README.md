@@ -60,13 +60,13 @@ the App Store.
 
 ## No Mac? Use the web app
 
-`web/` holds the same app as a web app that runs in Safari on any iPhone. You
+`docs/` holds the same app as a web app that runs in Safari on any iPhone. You
 don't need a Mac or an Apple developer account.
 
-1. Host the `web/` folder on any HTTPS static host. For example:
-   - **GitHub Pages** (Settings → Pages → deploy from branch, folder `/web`).
+1. Host the `docs/` folder on any HTTPS static host. For example:
+   - **GitHub Pages** (Settings → Pages → deploy from branch, folder `/docs`).
      This needs a public repo or a paid GitHub plan.
-   - **Netlify Drop** (app.netlify.com/drop): drag the `web` folder onto the page.
+   - **Netlify Drop** (app.netlify.com/drop): drag the `docs` folder onto the page.
 2. On the iPhone, open the address in **Safari**, tap **Share → Add to Home Screen**.
 3. It now opens full-screen from its own icon, keeps working without signal,
    and keeps saved surveys on the phone.
