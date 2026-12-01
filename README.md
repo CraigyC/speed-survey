@@ -7,7 +7,7 @@ the speeds.
 ## How to use
 
 1. **Set up.** Enter the distance between the two road markers (metres or feet)
-   and choose whether to report speeds in mph or km/h. Tap **Start Survey**.
+   and choose whether to report speeds in mph, km/h or m/s. Tap **Start Survey**.
 2. **Time vehicles.** Tap the big green **POINT 1** button when a vehicle crosses
    the first marker. It turns orange (**POINT 2**) and shows a running timer. Tap it
    again when the vehicle crosses the second marker. That records one vehicle.

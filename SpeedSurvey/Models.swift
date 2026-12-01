@@ -15,11 +15,26 @@ enum DistanceUnit: String, Codable, CaseIterable, Identifiable {
 enum SpeedUnit: String, Codable, CaseIterable, Identifiable {
     case mph
     case kmh
+    case ms
 
     var id: String { rawValue }
-    var symbol: String { self == .mph ? "mph" : "km/h" }
+
+    var symbol: String {
+        switch self {
+        case .mph: return "mph"
+        case .kmh: return "km/h"
+        case .ms: return "m/s"
+        }
+    }
+
     /// Multiply a speed in metres per second by this to convert.
-    var perMetrePerSecond: Double { self == .mph ? 2.236_936_292_054_402 : 3.6 }
+    var perMetrePerSecond: Double {
+        switch self {
+        case .mph: return 2.236_936_292_054_402
+        case .kmh: return 3.6
+        case .ms: return 1.0
+        }
+    }
 }
 
 // MARK: - Session configuration
