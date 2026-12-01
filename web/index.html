@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Speed Survey</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Speed Survey">
+<meta name="theme-color" content="#006b2e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool used at the roadside, one hand, glancing
+   IDEA a road-sign green clipboard counter: one huge key, plain figures
+   PICTURE the timing key itself; on results, a strip of every vehicle's speed with 15th/85th marks
+   COLOUR sign green #006b2e, white, amber #f29f05 for "timing", red for delete; tarmac at night
+   TYPE Overpass (highway lettering) throughout
+   LAYOUT one-screen app; phone first, centred 560px column on wider screens */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#121412);--panel:light-dark(#ffffff,#1d201d);--ink:light-dark(#111511,#eef1ec);--mute:light-dark(#5d655d,#9ba59b);--line:light-dark(#d9ddd6,#2e332e);--green:#006b2e;--green2:light-dark(#006b2e,#2fa35b);--amber:#f29f05;--red:light-dark(#c62a1f,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,system-ui,-apple-system,sans-serif;overflow-x:clip}
+.screen{min-height:100%;max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:4px 0 0;font-weight:800}
+h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grow{flex:1}
+label{font-weight:600}
+input[type=number],input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input:focus{outline:2px solid var(--green2);outline-offset:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px;background:none;color:var(--ink);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--green2);color:#fff}
+.btn{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:14px 16px;min-height:52px;background:var(--green);color:#fff;cursor:pointer;width:100%}
+.btn:active{filter:brightness(.9)}
+.btn:disabled{opacity:.4}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.btn.danger{background:none;color:var(--red);border:2px solid var(--red)}
+.btn.small{font-size:15px;min-height:44px;padding:10px 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.mute{color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:0}
+.err{color:var(--red);font-size:14px;margin:6px 0 0}
+/* session */
+#session{height:100%;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.count{font-size:52px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.last{font-size:24px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.msg{font-size:14px;color:var(--mute);text-align:center;min-height:20px;margin-top:2px}
+#tap{flex:1;min-height:260px;border-radius:28px;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(160deg,#118a42,#006b2e);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .06s;font:inherit;cursor:pointer;padding:16px}
+#tap.timing{background:linear-gradient(160deg,#ffb52e,#e58600)}
+#tap.down{transform:scale(.98);filter:brightness(.92)}
+#tap .big{font-size:clamp(48px,15vw,72px);font-weight:800;letter-spacing:-.02em;line-height:1}
+#tap .sub{font-size:20px;font-weight:600;text-align:center;line-height:1.25}
+#tap .clock{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;min-height:44px}
+/* results */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 10px}
+.stat b{display:block;font-size:clamp(24px,7vw,32px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute);font-weight:600}
+.stat.key{background:var(--green);border-color:var(--green);color:#fff}.stat.key span{color:#d5f0de}
+.fig{position:relative;height:120px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Overpass,system-ui,sans-serif;fill:var(--mute)}
+.scroll{overflow-x:auto;max-height:360px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mute);position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td:last-child{font-weight:800}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.hist li:last-child{border-bottom:0}
+.hist .t{font-weight:800;overflow-wrap:anywhere}
+.hist button{font:inherit}
+.link{background:none;border:0;color:var(--green2);font-weight:800;padding:8px 0;cursor:pointer;text-align:left}
+.x{background:none;border:0;color:var(--red);font-weight:600;padding:8px;cursor:pointer;min-height:44px}
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:10}
+.sheet{background:var(--panel);border-radius:20px;padding:18px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.sheet h3{margin:0;font-size:22px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:800;z-index:20}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;min-height:140px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+</style>
+</head>
+<body>
+<!-- SETUP -->
+<section id="setup" class="screen">
+  <h1>Speed Survey</h1>
+  <div class="panel">
+    <h2>Distance between the two points</h2>
+    <div class="row">
+      <input id="dist" type="number" inputmode="decimal" min="0" step="any" class="grow" aria-label="Distance">
+      <div class="seg" id="dunit" style="width:170px"><button data-v="m">Metres</button><button data-v="ft">Feet</button></div>
+    </div>
+    <p class="err" id="distErr" hidden>Enter a distance greater than zero.</p>
+  </div>
+  <div class="panel">
+    <h2>Report speeds in</h2>
+    <div class="seg" id="sunit"><button data-v="mph">mph</button><button data-v="kmh">km/h</button></div>
+  </div>
+  <button class="btn" id="start">Start survey</button>
+  <div class="panel" id="resumeBox" hidden>
+    <p style="margin:0 0 10px"><b>Unfinished survey found</b> <span class="mute" id="resumeInfo"></span></p>
+    <div class="grid2"><button class="btn small" id="resume">Resume</button><button class="btn small danger" id="dropResume">Discard</button></div>
+  </div>
+  <p class="note">Tap the big button the moment a vehicle crosses the first point, then again as it crosses the second. Each pair of taps records one vehicle.</p>
+  <button class="btn ghost" id="openHistory">Saved surveys</button>
+</section>
+
+<!-- SESSION -->
+<section id="session" class="screen" hidden>
+  <div class="top">
+    <div><div class="mute" style="font-size:13px;font-weight:600">Vehicles</div><div class="count" id="count">0</div></div>
+    <div style="text-align:right">
+      <button class="btn ghost small" id="end" style="width:auto">End session</button>
+      <div class="mute" style="font-size:13px;margin-top:6px" id="distLabel"></div>
+    </div>
+  </div>
+  <div><div class="last" id="last">No vehicles yet</div><div class="msg" id="msg"></div></div>
+  <button id="tap" aria-label="Timing button">
+    <span class="big" id="tapBig">POINT 1</span>
+    <span class="sub" id="tapSub">Tap when a vehicle<br>crosses the first point</span>
+    <span class="clock" id="clock"></span>
+  </button>
+  <button class="btn danger" id="undo">Delete last record</button>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="screen" hidden>
+  <div class="row"><button class="link" id="resBack">‹ Back</button></div>
+  <div>
+    <label for="title">Title</label>
+    <input id="title" type="text" style="margin-top:6px;font-weight:800">
+    <p class="note" style="margin-top:6px" id="resMeta"></p>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="panel" id="figBox"><h2>Every vehicle</h2><div class="fig" id="fig"></div></div>
+  <div class="grid2">
+    <button class="btn" id="save">Save</button>
+    <button class="btn" id="send">Send</button>
+  </div>
+  <div class="grid2">
+    <button class="btn ghost small" id="copy">Copy results</button>
+    <button class="btn ghost small" id="csv">Download CSV</button>
+  </div>
+  <div class="panel"><h2>Speed per vehicle</h2><div class="scroll"><table><thead><tr><th>#</th><th>Time</th><th>Secs</th><th id="unitHead">mph</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</section>
+
+<!-- HISTORY -->
+<section id="history" class="screen" hidden>
+  <div class="row"><button class="link" id="histBack">‹ Back</button></div>
+  <h1>Saved surveys</h1>
+  <div class="panel"><ul class="hist" id="histList"></ul></div>
+</section>
+
+<div id="modal"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M_PER = {m:1, ft:0.3048};
+const CONV = {mph:2.236936292054402, kmh:3.6};
+const UNIT = {mph:'mph', kmh:'km/h'};
+const f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
+const fnum = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
+const fdt = t => new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ftime = t => new Date(t).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+
+let settings = store.get('ss.settings', {distance:30, dUnit:'m', sUnit:'mph'});
+let session = null;      // {id,startedAt,distance,dUnit,sUnit,records:[{t,e}]}
+let pending = null;      // {wall, perf}
+let current = null;      // survey shown in results
+let resultsFrom = 'setup';
+
+function show(id){ for (const s of ['setup','session','results','history']) $(s).hidden = s !== id; window.scrollTo(0,0); }
+function toast(t){ const d = document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1500); }
+function buzz(ms){ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+
+/* ---------- maths ---------- */
+const speedOf = (sv, r) => r.e > 0 ? sv.distance * M_PER[sv.dUnit] / r.e * CONV[sv.sUnit] : 0;
+function percentile(sorted, p){  // linear interpolation, as Excel PERCENTILE.INC
+  if (!sorted.length) return 0; if (sorted.length === 1) return sorted[0];
+  const r = p * (sorted.length - 1), lo = Math.floor(r), hi = Math.min(lo + 1, sorted.length - 1);
+  return sorted[lo] + (r - lo) * (sorted[hi] - sorted[lo]);
+}
+function stats(sv){
+  const s = sv.records.map(r => speedOf(sv, r)).sort((a,b) => a-b);
+  if (!s.length) return null;
+  return {n:s.length, mean:s.reduce((a,b)=>a+b,0)/s.length, min:s[0], max:s[s.length-1], p15:percentile(s,.15), p85:percentile(s,.85), sorted:s};
+}
+
+/* ---------- modal ---------- */
+function ask(title, body, buttons){
+  const m = $('modal');
+  m.innerHTML = `<div class="scrim"><div class="sheet" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${body ? `<p class="note">${esc(body)}</p>` : ''}${buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+  m.querySelectorAll('[data-i]').forEach(el => el.onclick = () => { m.innerHTML=''; const fn = buttons[+el.dataset.i].fn; fn && fn(); });
+}
+
+/* ---------- setup ---------- */
+function seg(id, key){
+  const el = $(id);
+  const paint = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === settings[key]));
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { settings[key] = b.dataset.v; store.set('ss.settings', settings); paint(); });
+  paint();
+}
+$('dist').value = settings.distance;
+$('dist').oninput = () => { const v = parseFloat($('dist').value); $('distErr').hidden = v > 0; $('start').disabled = !(v > 0); if (v > 0){ settings.distance = v; store.set('ss.settings', settings); } };
+seg('dunit','dUnit'); seg('sunit','sUnit');
+
+function refreshResume(){
+  const s = store.get('ss.active', null);
+  $('resumeBox').hidden = !s;
+  if (s) $('resumeInfo').textContent = `— ${s.records.length} vehicles, started ${fdt(s.startedAt)}`;
+}
+$('start').onclick = () => {
+  const begin = () => { session = {id: Date.now().toString(36), startedAt: Date.now(), distance: settings.distance, dUnit: settings.dUnit, sUnit: settings.sUnit, records: []}; startSession(); };
+  if (store.get('ss.active', null)) ask('Start a new survey?', 'The unfinished survey will be discarded.', [{label:'Start new', fn:begin}, {label:'Cancel', cls:'ghost'}]);
+  else begin();
+};
+$('resume').onclick = () => { session = store.get('ss.active', null); if (session) startSession(); };
+$('dropResume').onclick = () => ask('Discard unfinished survey?', '', [{label:'Discard', cls:'danger', fn:()=>{ try{localStorage.removeItem('ss.active');}catch(e){} refreshResume(); }}, {label:'Cancel', cls:'ghost'}]);
+$('openHistory').onclick = () => { renderHistory(); show('history'); };
+
+/* ---------- session ---------- */
+let wakeLock = null, clockTimer = null;
+async function keepAwake(){ try{ wakeLock = await navigator.wakeLock?.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange', () => { if (!$('session').hidden && document.visibilityState === 'visible') keepAwake(); });
+
+function startSession(){
+  pending = null; msg('');
+  $('distLabel').textContent = `Distance ${fnum(session.distance)} ${session.dUnit}`;
+  persistActive(); paintSession(); show('session'); keepAwake();
+}
+function persistActive(){ store.set('ss.active', session); }
+function msg(t){ $('msg').textContent = t; }
+function paintSession(){
+  $('count').textContent = session.records.length;
+  const last = session.records[session.records.length-1];
+  $('last').textContent = last ? `Last: ${f1(speedOf(session,last))} ${UNIT[session.sUnit]}` : 'No vehicles yet';
+  const timing = !!pending;
+  $('tap').classList.toggle('timing', timing);
+  $('tapBig').textContent = timing ? 'POINT 2' : 'POINT 1';
+  $('tapSub').innerHTML = timing ? 'Tap when the vehicle<br>crosses the second point' : 'Tap when a vehicle<br>crosses the first point';
+  $('undo').textContent = timing ? 'Cancel current vehicle' : 'Delete last record';
+  $('undo').disabled = !timing && !session.records.length;
+  clearInterval(clockTimer); $('clock').textContent = '';
+  if (timing) clockTimer = setInterval(() => { $('clock').textContent = f2((performance.now() - pending.perf)/1000) + ' s'; }, 50);
+}
+function handleTap(){
+  const now = performance.now();
+  if (pending){
+    const e = (now - pending.perf) / 1000;
+    if (e < 0.1) return; // accidental double tap
+    session.records.push({t: pending.wall, e});
+    pending = null; persistActive();
+    msg(`Vehicle ${session.records.length}: ${f2(e)} s`); buzz([30,40,30]);
+  } else {
+    pending = {wall: Date.now(), perf: now};
+    msg(`Timing vehicle ${session.records.length + 1}…`); buzz(40);
+  }
+  paintSession();
+}
+const tap = $('tap');
+// Fire on touch-down, not release, for accurate timing.
+tap.addEventListener('pointerdown', e => { e.preventDefault(); tap.classList.add('down'); handleTap(); });
+for (const ev of ['pointerup','pointercancel','pointerleave']) tap.addEventListener(ev, () => tap.classList.remove('down'));
+tap.addEventListener('click', e => { if (e.detail === 0) handleTap(); }); // keyboard / assistive activation
+tap.addEventListener('contextmenu', e => e.preventDefault());
+
+$('undo').onclick = () => {
+  if (pending){ pending = null; msg('Timing cancelled'); }
+  else if (session.records.length){
+    const r = session.records.pop(); persistActive();
+    msg(`Deleted vehicle ${session.records.length + 1} (${f1(speedOf(session,r))} ${UNIT[session.sUnit]})`);
+  }
+  buzz(80); paintSession();
+};
+$('end').onclick = () => ask('End survey?', pending ? 'The vehicle currently being timed will not be recorded.' : '', [
+  {label:'End & show results', fn: finish},
+  {label:'Discard survey', cls:'danger', fn: () => ask('Discard this survey?', `${session.records.length} vehicles will be lost.`, [{label:'Discard', cls:'danger', fn: leaveSession}, {label:'Cancel', cls:'ghost'}])},
+  {label:'Keep surveying', cls:'ghost'}
+]);
+function leaveSession(){
+  clearInterval(clockTimer); pending = null;
+  try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null;
+  try{ localStorage.removeItem('ss.active'); }catch(e){}
+  session = null; refreshResume(); show('setup');
+}
+function finish(){
+  const sv = {...session, endedAt: Date.now(), title: 'Speed Survey ' + fdt(session.startedAt), saved: false};
+  leaveSession();
+  openResults(sv, 'setup');
+}
+
+/* ---------- results ---------- */
+function openResults(sv, from){
+  current = sv; resultsFrom = from;
+  $('title').value = sv.title;
+  $('resMeta').textContent = `${fdt(sv.startedAt)} · measured distance ${fnum(sv.distance)} ${sv.dUnit}`;
+  const u = UNIT[sv.sUnit], st = stats(sv);
+  $('unitHead').textContent = u;
+  $('stats').innerHTML = st ? [
+    ['Vehicles', st.n, ''], ['Average', f1(st.mean), u], ['Minimum', f1(st.min), u],
+    ['15th percentile', f1(st.p15), u, 'key'], ['85th percentile', f1(st.p85), u, 'key'], ['Maximum', f1(st.max), u]
+  ].map(([l,v,un,k]) => `<div class="stat ${k||''}"><span>${l}</span><b>${v}</b><span>${un}</span></div>`).join('')
+    : `<p class="note" style="grid-column:1/-1">No vehicles were recorded.</p>`;
+  $('rows').innerHTML = sv.records.map((r,i) => `<tr><td>${i+1}</td><td>${ftime(r.t)}</td><td>${f2(r.e)}</td><td>${f1(speedOf(sv,r))}</td></tr>`).join('');
+  $('figBox').hidden = !st;
+  paintSaveBtn(); show('results'); drawFig();
+}
+function paintSaveBtn(){
+  const saved = store.get('ss.surveys', []).find(s => s.id === current.id);
+  const dirty = !saved || saved.title !== current.title;
+  $('save').disabled = !dirty; $('save').textContent = dirty ? 'Save' : 'Saved ✓';
+}
+$('title').oninput = () => { current.title = $('title').value; paintSaveBtn(); };
+function normTitle(){ const t = current.title.trim(); current.title = t || 'Speed Survey ' + fdt(current.startedAt); $('title').value = current.title; }
+function save(){
+  normTitle();
+  const all = store.get('ss.surveys', []); const i = all.findIndex(s => s.id === current.id);
+  const rec = {...current, saved: true};
+  if (i >= 0) all[i] = rec; else all.unshift(rec);
+  store.set('ss.surveys', all); current = rec; paintSaveBtn(); toast('Saved');
+}
+$('save').onclick = save;
+$('resBack').onclick = () => {
+  const go = () => { if (resultsFrom === 'history'){ renderHistory(); show('history'); } else { refreshResume(); show('setup'); } };
+  if (!$('save').disabled) ask('Results not saved', '', [{label:'Save & close', fn:()=>{ save(); go(); }}, {label:'Close without saving', cls:'danger', fn: go}, {label:'Cancel', cls:'ghost'}]);
+  else go();
+};
+
+const fig = $('fig');
+function drawFig(){
+  const st = current && stats(current); if (!st || $('results').hidden) return;
+  const W = fig.clientWidth, H = fig.clientHeight, L = 8, R = 8, base = H - 30;
+  let lo = Math.floor(st.min/5)*5, hi = Math.ceil(st.max/5)*5; if (hi === lo) hi = lo + 5;
+  const x = v => L + (v - lo) / (hi - lo) * (W - L - R);
+  const step = (hi - lo) / 5 > 10 ? 10 : 5; let ticks = '';
+  for (let v = lo, k = 0; v <= hi; v += step, k++) if (W >= 360 || k % 2 === 0) ticks += `<line x1="${x(v)}" x2="${x(v)}" y1="${base}" y2="${base+5}" stroke="var(--mute)"/><text x="${x(v)}" y="${H-6}" text-anchor="middle">${v}</text>`;
+  // stack dots in bins so repeated speeds pile up
+  const bins = {}, r = Math.max(3, Math.min(6, W / 90));
+  const dots = st.sorted.map(v => { const b = Math.round(x(v)/(r*2)); bins[b] = (bins[b]||0) + 1; return `<circle cx="${x(v)}" cy="${base - r - 2 - (bins[b]-1)*(r*2-1)}" r="${r}" fill="var(--green2)" fill-opacity=".75"/>`; }).join('');
+  const mark = (v, lab, anchor) => `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="${base}" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(v)}" y="11" text-anchor="${anchor}" style="fill:var(--ink);font-weight:800">${lab} ${f1(v)}</text>`;
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><line x1="${L}" x2="${W-R}" y1="${base}" y2="${base}" stroke="var(--line)"/>${ticks}${dots}${mark(st.p15,'15th','end')}${mark(st.p85,'85th','start')}</svg>`;
+}
+const figRO = new ResizeObserver(drawFig); figRO.observe(fig);
+
+/* ---------- export ---------- */
+function summary(sv){
+  const st = stats(sv), u = UNIT[sv.sUnit];
+  const l = [sv.title, `Date: ${fdt(sv.startedAt)}`, `Measured distance: ${fnum(sv.distance)} ${sv.dUnit}`];
+  if (st) l.push(`Vehicles: ${st.n}`, `Average speed: ${f1(st.mean)} ${u}`, `15th percentile: ${f1(st.p15)} ${u}`, `85th percentile: ${f1(st.p85)} ${u}`, `Minimum: ${f1(st.min)} ${u}`, `Maximum: ${f1(st.max)} ${u}`);
+  else l.push('Vehicles: 0');
+  l.push('', 'Vehicle speeds (' + u + '):', sv.records.map((r,i) => `${i+1}: ${f1(speedOf(sv,r))}`).join(', '));
+  return l.join('\n');
+}
+function csv(sv){
+  const st = stats(sv), u = UNIT[sv.sUnit], q = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g,'""')}"` : v;
+  const rows = [['Title', sv.title], ['Date', fdt(sv.startedAt)], ['Measured distance', `${fnum(sv.distance)} ${sv.dUnit}`]];
+  if (st) rows.push(['Vehicles', st.n], [`Average (${u})`, f1(st.mean)], [`15th percentile (${u})`, f1(st.p15)], [`85th percentile (${u})`, f1(st.p85)], [`Minimum (${u})`, f1(st.min)], [`Maximum (${u})`, f1(st.max)]);
+  else rows.push(['Vehicles', 0]);
+  rows.push([], ['Vehicle', 'Time', 'Elapsed (s)', `Speed (${u})`]);
+  sv.records.forEach((r,i) => rows.push([i+1, ftime(r.t), f2(r.e), f1(speedOf(sv,r))]));
+  return rows.map(r => r.map(c => q(String(c))).join(',')).join('\n') + '\n';
+}
+const fileName = sv => (sv.title.replace(/[\/\\?%*|"<>:]/g,'-').trim() || 'Speed Survey') + '.csv';
+$('send').onclick = async () => {
+  normTitle();
+  const file = new File([csv(current)], fileName(current), {type:'text/csv'});
+  try{
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({title: current.title, text: summary(current), files:[file]}); return; }
+    if (navigator.share) { await navigator.share({title: current.title, text: summary(current)}); return; }
+  }catch(e){ if (e.name === 'AbortError') return; }
+  showText();
+};
+function showText(){
+  $('modal').innerHTML = `<div class="scrim"><div class="sheet"><h3>Results</h3><p class="note">Sharing isn't available here. Copy this text into an email or message.</p><textarea readonly id="txt"></textarea><button class="btn" id="mCopy">Copy</button><button class="btn ghost" id="mClose">Close</button></div></div>`;
+  $('txt').value = summary(current);
+  $('mCopy').onclick = copy; $('mClose').onclick = () => $('modal').innerHTML = '';
+}
+async function copy(){
+  normTitle();
+  try{ await navigator.clipboard.writeText(summary(current)); toast('Copied'); }
+  catch(e){ showText(); }
+}
+$('copy').onclick = copy;
+$('csv').onclick = () => {
+  normTitle();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv(current)], {type:'text/csv'})); a.download = fileName(current);
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const all = store.get('ss.surveys', []);
+  $('histList').innerHTML = all.length ? all.map(sv => { const st = stats(sv);
+    return `<li><div class="grow"><button class="link t" data-open="${esc(sv.id)}">${esc(sv.title)}</button><div class="note">${esc(fdt(sv.startedAt))} · ${st ? `${st.n} vehicles · 85th ${f1(st.p85)} ${UNIT[sv.sUnit]}` : '0 vehicles'}</div></div><button class="x" data-del="${esc(sv.id)}">Delete</button></li>`; }).join('')
+    : '<li class="mute">No saved surveys yet.</li>';
+  $('histList').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openResults({...all.find(s => s.id === b.dataset.open)}, 'history'));
+  $('histList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const sv = all.find(s => s.id === b.dataset.del);
+    ask('Delete survey?', sv.title, [{label:'Delete', cls:'danger', fn:()=>{ store.set('ss.surveys', store.get('ss.surveys',[]).filter(s => s.id !== sv.id)); renderHistory(); }}, {label:'Cancel', cls:'ghost'}]); });
+}
+$('histBack').onclick = () => { refreshResume(); show('setup'); };
+
+/* ---------- boot ---------- */
+refreshResume();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai') && !location.hostname.includes('claudeusercontent')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+}
+</script>
+
+</body>
+</html>

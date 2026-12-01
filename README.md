@@ -57,3 +57,20 @@ the App Store.
 | `Models.swift` | Data model, unit conversion, statistics |
 | `SurveyStore.swift` | Saves surveys as JSON in the app's Documents folder |
 | `Export.swift` | Text summary, CSV export, share sheet |
+
+## No Mac? Use the web app
+
+`web/` holds the same app as a web app that runs in Safari on any iPhone. You
+don't need a Mac or an Apple developer account.
+
+1. Host the `web/` folder on any HTTPS static host. For example:
+   - **GitHub Pages** (Settings → Pages → deploy from branch, folder `/web`).
+     This needs a public repo or a paid GitHub plan.
+   - **Netlify Drop** (app.netlify.com/drop): drag the `web` folder onto the page.
+2. On the iPhone, open the address in **Safari**, tap **Share → Add to Home Screen**.
+3. It now opens full-screen from its own icon, keeps working without signal,
+   and keeps saved surveys on the phone.
+
+**Send** uses the iPhone share sheet (Mail, Messages, Save to Files) with a
+summary and a CSV attachment. Saved surveys live in Safari's storage for that
+site, so send anything important rather than relying on it alone.
